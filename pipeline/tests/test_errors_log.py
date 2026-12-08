@@ -23,6 +23,7 @@ class Classify(unittest.TestCase):
             "HTTPSConnectionPool(host='planetarycomputer.microsoft.com', port=443): Max retries exceeded": errors.TRANSIENT,
             "CURL error: Could not resolve host: landsateuwest.blob.core.windows.net": errors.TRANSIENT,
             "overpass busy: 504": errors.TRANSIENT,
+            "Request rate limited or blocked. Slow down, or contact planetarycomputer@microsoft.com with reference 2026T1Z-abc": errors.TRANSIENT,
             "HTTP response code: 403": errors.UPSTREAM,
             "Request for 1856559-1890912 failed with response_code=0": errors.TRANSIENT,
             "division by zero": errors.BUG,
