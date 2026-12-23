@@ -54,6 +54,9 @@ log = logging.getLogger("stations")
 
 API = "https://eeadmz1-downloads-api-appservice.azurewebsites.net"
 META_URL = "https://discomap.eea.europa.eu/map/fme/metadata/PanEuropean_metadata.csv"
+# discomap answers 403 to every client since 2026-10; the same table (same columns, tab-separated)
+# is kept on the download service's blob store.
+META_URLS = (META_URL, "https://ereporting.blob.core.windows.net/downloadservice/metadata.csv")
 CACHE = Path(__file__).resolve().parent / "cache" / "stations"
 # The app's names for the pollutants → EIONET pollutant codes.
 CODES = {"pm2_5": 6001, "pm10": 5, "nitrogen_dioxide": 8, "ozone": 7}
@@ -81,12 +84,24 @@ def get(url: str, method: str = "GET", tries: int = 6, **kw) -> requests.Respons
     raise AssertionError
 
 
+def fetch_meta() -> bytes:
+    """The metadata table from the first of META_URLS that answers."""
+    last: Exception | None = None
+    for url in META_URLS:
+        try:
+            return get(url).content
+        except requests.RequestException as e:
+            log.warning("metadata from %s: %s", url, str(e)[:100])
+            last = e
+    raise last
+
+
 def station_meta(country: str) -> pd.DataFrame:
     """One row per sampling point and pollutant, for the country."""
     path = CACHE / "PanEuropean_metadata.csv"
     if not path.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(get(META_URL).content)
+        path.write_bytes(fetch_meta())
     m = pd.read_csv(path, sep="\t", low_memory=False)
     m = m[m.Countrycode == country].copy()
     m["code"] = m.AirPollutantCode.str.rsplit("/", n=1).str[-1].astype(int)
