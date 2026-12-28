@@ -26,6 +26,10 @@ class Classify(unittest.TestCase):
             "HTTP response code: 403": errors.UPSTREAM,
             "Request for 1856559-1890912 failed with response_code=0": errors.TRANSIENT,
             "division by zero": errors.BUG,
+            # pystac_client's APIError carries the Planetary Computer's words, not a status
+            "Request rate limited or blocked. Slow down, or contact planetarycomputer@microsoft.com": errors.TRANSIENT,
+            '{"error":"Backend returned 502."}': errors.TRANSIENT,
+            "upstream connect error or disconnect/reset before headers. reset reason: overflow": errors.TRANSIENT,
         }
         for msg, kind in cases.items():
             self.assertEqual(errors.classify(RuntimeError(msg)), kind, msg)
